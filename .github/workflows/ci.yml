@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+
+  install:
+    # Runs the real install scripts on clean machines, with a freshly built package.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build --wheel
+      - name: Install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          export JOBDRAFT_PACKAGE="$(ls "$PWD"/dist/*.whl)"
+          JOBDRAFT_NO_START=1 sh install.sh --desktop
+          sh scripts/check_install.sh "$HOME/.local/bin/jobdraft"
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:JOBDRAFT_PACKAGE = (Get-ChildItem dist\*.whl).FullName
+          $env:JOBDRAFT_NO_START = '1'
+          Get-Content install.ps1 -Raw | Invoke-Expression
+          & "$HOME\.local\bin\jobdraft.exe" --version
+      - name: Install as a server (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sleep 3
+          export JOBDRAFT_PACKAGE="$(ls "$PWD"/dist/*.whl)"
+          sh install.sh --server
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8420/settings)" = 303
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t jobdraft:ci .
+      - name: The container starts locked
+        run: |
+          docker run -d --name jd -p 127.0.0.1:8420:8420 jobdraft:ci
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8420/settings)" = 303
+          docker logs jd 2>&1 | grep -q "Sign-in password"

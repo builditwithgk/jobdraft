@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title or "Job" }} · jobdraft{% endblock %}
+{% block content %}
+<div class="heading">
+  <div>
+    <h1>{{ job.title or "Untitled role" }}</h1>
+    <p class="sub">{{ job.company or "Company not stated" }} · {{ job.location or "Location not stated" }} · {{ job.status.replace("_", " ") }}</p>
+  </div>
+  {% if score and score.composite is not none %}
+  <div class="big {% if score.composite >= low and score.coverage >= trusted %}high{% endif %}">
+    {{ score.composite|round|int }}<small>{% if score.coverage < trusted %}only {{ (score.coverage * 100)|round|int }}% assessed{% else %}out of 100{% endif %}</small>
+  </div>
+  {% endif %}
+</div>
+{% if job.status_note %}<p class="flash warn">{{ job.status_note }}</p>{% endif %}
+
+{% if score %}
+<section class="card">
+  {% if score.verdict %}<p>{{ score.verdict }}</p>{% endif %}
+  {% for flag in score.red_flags %}<span class="flag">{{ flag }}</span>{% endfor %}
+  <div class="scroll">
+  <table>
+    <tbody>
+    {% for name in dimensions %}{% set d = score.dimensions.get(name, {}) %}
+      <tr>
+        <th>{{ labels[name] }}</th>
+        <td>{% if d.score is not none %}{{ d.score }}{% else %}<small>not stated</small>{% endif %}</td>
+        <td>{{ d.evidence }}
+          {% if d.matched %}<div class="hint">Matched: {{ d.matched|join(", ") }}</div>{% endif %}
+          {% if d.missing %}<div class="hint">Missing: {{ d.missing|join(", ") }}</div>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Letter</h2>
+  {% if not facts_ready %}<p class="flash warn">Approve your facts in <a href="/settings#facts">Settings</a> before writing a letter.</p>{% endif %}
+  {% if score and score.composite is not none and score.composite < low %}<p class="hint">This job scores below {{ low }}. You can still write to them.</p>{% endif %}
+  <form method="post" action="/jobs/{{ job.id }}/letter" class="row" data-busy="Writing the letter…">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Where did you see it? <input name="seen_on" value="{{ job.seen_on or "" }}" maxlength="60"></label>
+    <button {% if not facts_ready %}disabled{% endif %}>{% if draft %}Write it again{% else %}Write letter{% endif %}</button>
+  </form>
+
+  {% if draft %}
+  {% if draft.delivered_at %}<p class="hint">{% if draft.delivered_via == "gmail" %}Added to Gmail Drafts{% else %}Downloaded as an email file{% endif %} on {{ draft.delivered_at[:10] }}.</p>{% endif %}
+  {% for line in draft.notes %}<p class="flash warn">{{ line }}</p>{% endfor %}
+  <form method="post" action="/drafts/{{ draft.id }}" id="draft-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>To <input name="to" value="{{ draft.to_address }}" type="email" placeholder="No address in the posting"></label>
+    <label>Subject <input name="subject" id="subject" value="{{ draft.subject }}" required></label>
+    <label>Letter <textarea name="body" id="body" rows="18" required>{{ draft.body }}</textarea></label>
+    {% if confirm_again %}
+    <p class="flash warn">This letter is already in Gmail Drafts. Add a second copy?
+      <button name="action" value="gmail">Yes, add another</button>
+      <input type="hidden" name="again" value="yes">
+    </p>
+    {% else %}
+    <div class="actions">
+      <button name="action" value="gmail" {% if demo or not gmail_ready %}disabled title="Set up Gmail in Settings"{% endif %}>Save to Gmail Drafts</button>
+      <button name="action" value="eml" class="second">Download email file</button>
+      <button type="button" class="second" data-copy="body">Copy letter</button>
+      <button type="button" class="second" data-copy="subject">Copy subject</button>
+      <button name="action" value="save" class="second">Save changes</button>
+    </div>
+    <p class="hint">Your resume is attached to the Gmail draft and the email file. Nothing is ever sent by jobdraft.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+
+<details class="card">
+  <summary>Correct the details</summary>
+  <form method="post" action="/jobs/{{ job.id }}/fields">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Title <input name="title" value="{{ job.title or "" }}"></label>
+    <label>Company <input name="company" value="{{ job.company or "" }}"></label>
+    <label>Location <input name="location" value="{{ job.location or "" }}"></label>
+    <label>Contact name <input name="contact_name" value="{{ job.contact_name or "" }}"></label>
+    <label>Contact email <input name="contact_email" type="email" value="{{ job.contact_email or "" }}"></label>
+    <label>Seen on <input name="seen_on" value="{{ job.seen_on or "" }}"></label>
+    <button>Save details</button>
+  </form>
+</details>
+
+<details class="card">
+  <summary>What you pasted</summary>
+  <pre>{{ job.description }}</pre>
+</details>
+
+<div class="actions end">
+  <form method="post" action="/jobs/{{ job.id }}/score" data-busy="Scoring…"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="second">Score again</button></form>
+  <form method="post" action="/jobs/{{ job.id }}/status">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if job.status in ("applied", "dismissed") %}
+    <button name="status" value="restore" class="second">Move back</button>
+    {% else %}
+    <button name="status" value="applied">I applied</button>
+    <button name="status" value="dismissed" class="second">Dismiss</button>
+    {% endif %}
+  </form>
+  <form method="post" action="/jobs/{{ job.id }}/delete" data-confirm="Delete this job and its letter?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">Delete</button></form>
+</div>
+<p class="hint">Model use for this job: {{ "{:,}".format(usage.tokens) }} tokens
+  {% if usage.cost is none %}· cost unknown{% if preset == "modal" %} (Modal charges for server time){% endif %}
+  {% elif usage.cost == 0 %}· no charge
+  {% else %}· {{ price_note }} about ${{ "%.4f"|format(usage.cost) }}{% endif %}</p>
+{% endblock %}

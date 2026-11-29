@@ -1,0 +1,23 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove personal details, keys and passwords from anything you paste."
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version (jobdraft --version)
+  - type: input
+    attributes:
+      label: Operating system
+  - type: dropdown
+    attributes:
+      label: AI provider
+      options: [OpenAI, DeepSeek, Modal, Ollama, Other]

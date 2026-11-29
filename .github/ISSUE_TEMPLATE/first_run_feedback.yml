@@ -1,0 +1,15 @@
+name: First-run feedback
+description: Tell us where installing or setting up was unclear
+labels: [feedback]
+body:
+  - type: textarea
+    attributes:
+      label: Where did you get stuck or hesitate?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: How long until your first letter?
+  - type: input
+    attributes:
+      label: Operating system

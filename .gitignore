@@ -1,0 +1,26 @@
+# Your data lives in ~/.jobdraft, never in this folder. These are safety nets.
+.env
+.env.*
+!.env.example
+secrets.json
+settings.json
+resume.*
+!src/jobdraft/resume.py
+*.db
+*.db-shm
+*.db-wal
+data/
+*.eml
+jobdraft-export*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.serena/

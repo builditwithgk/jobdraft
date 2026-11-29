@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}jobdraft{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">job<span>draft</span></a>
+    {% if not hide_nav %}
+    <nav>
+      <a href="/new" {% if request.url.path == "/new" %}aria-current="page"{% endif %}>New job</a>
+      <a href="/jobs" {% if request.url.path.startswith("/jobs") %}aria-current="page"{% endif %}>Jobs</a>
+      <a href="/settings" {% if request.url.path.startswith("/settings") %}aria-current="page"{% endif %}>Settings</a>
+      {% if server_mode %}
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Sign out</button></form>
+      {% endif %}
+    </nav>
+    {% endif %}
+  </header>
+  {% if demo %}<div class="banner">Sample data. Nothing here is real, no model is called and Gmail is switched off.</div>{% endif %}
+  <main>
+    {% if notice %}<p class="flash ok" role="status">{{ notice }}</p>{% endif %}
+    {% if error %}<p class="flash bad" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    jobdraft {{ version }} · it writes drafts, you press Send
+  </footer>
+</body>
+</html>

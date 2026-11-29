@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Jobs · jobdraft{% endblock %}
+{% block content %}
+<h1>Jobs</h1>
+<nav class="tabs">
+  <a href="/jobs" {% if not status %}aria-current="page"{% endif %}>All ({{ counts.values()|sum }})</a>
+  {% for st in statuses %}{% if counts.get(st) %}
+  <a href="/jobs?status={{ st }}" {% if status == st %}aria-current="page"{% endif %}>{{ st.replace("_", " ")|capitalize }} ({{ counts[st] }})</a>
+  {% endif %}{% endfor %}
+</nav>
+<form method="get" action="/jobs" class="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input name="q" value="{{ q }}" placeholder="Search title or company" aria-label="Search title or company">
+  <button>Search</button>
+</form>
+{% if jobs %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Score</th><th>Role</th><th>Company</th><th>Location</th><th>Status</th><th>Added</th></tr></thead>
+  <tbody>
+  {% for job in jobs %}
+    <tr>
+      <td>{% if job.composite is not none %}<span class="score {% if job.composite >= 75 and job.coverage >= trusted %}high{% endif %}">{{ job.composite|round|int }}</span>{% if job.coverage < trusted %} <small>{{ (job.coverage * 100)|round|int }}% assessed</small>{% endif %}{% else %}–{% endif %}</td>
+      <td><a href="/jobs/{{ job.id }}">{{ job.title or "Untitled role" }}</a></td>
+      <td>{{ job.company or "–" }}</td>
+      <td>{{ job.location or "–" }}</td>
+      <td>{{ job.status.replace("_", " ") }}</td>
+      <td>{{ job.created_at[:10] }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No jobs here yet. <a href="/new">Paste one</a>.</p>
+{% endif %}
+{% endblock %}
