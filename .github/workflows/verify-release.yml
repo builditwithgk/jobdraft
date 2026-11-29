@@ -1,0 +1,80 @@
+name: Verify release
+
+# Runs the published one-line install commands, exactly as the README gives them,
+# on clean machines. Start it by hand after a release.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BASE: https://github.com/builditwithgk/jobdraft/releases/latest/download
+
+jobs:
+  server:
+    # A Linux server without a screen, as a normal user and as root.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        account: [user, root]
+    steps:
+      - name: Prepare the user's service manager
+        if: matrix.account == 'user'
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          sleep 3
+      - name: One-line install
+        run: |
+          if [ "${{ matrix.account }}" = root ]; then
+            curl -LsSf "$BASE/install.sh" | sudo -H sh | tee install.log
+          else
+            curl -LsSf "$BASE/install.sh" | sh | tee install.log
+          fi
+          grep -q "Sign-in password" install.log
+          grep -q "ssh -L 8420" install.log
+      - name: It runs and is locked
+        run: |
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8420/settings)" = 303
+      - name: Running it again updates and keeps the password
+        run: |
+          if [ "${{ matrix.account }}" = root ]; then
+            curl -LsSf "$BASE/install.sh" | sudo -H sh | tee again.log
+          else
+            curl -LsSf "$BASE/install.sh" | sh | tee again.log
+          fi
+          grep -q "already set" again.log
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
+
+  desktop-mac:
+    runs-on: macos-latest
+    steps:
+      - name: One-line install
+        run: curl -LsSf "$BASE/install.sh" | JOBDRAFT_NO_START=1 sh
+      - uses: actions/checkout@v4
+      - run: sh scripts/check_install.sh "$HOME/.local/bin/jobdraft"
+
+  desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - name: One-line install
+        shell: cmd
+        env:
+          JOBDRAFT_NO_START: "1"
+        run: powershell -ExecutionPolicy ByPass -c "irm %BASE%/install.ps1 | iex"
+      - shell: powershell
+        run: '& "$HOME\.local\bin\jobdraft.exe" --version'
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The command from the README
+        run: |
+          docker run -d --name jobdraft --restart unless-stopped -p 127.0.0.1:8420:8420 -v jobdraft:/data ghcr.io/builditwithgk/jobdraft
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8420/settings)" = 303
+          docker logs jobdraft 2>&1 | grep -q "Sign-in password"
