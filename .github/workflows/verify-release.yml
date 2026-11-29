@@ -11,6 +11,8 @@ permissions:
 
 env:
   BASE: https://github.com/builditwithgk/jobdraft/releases/latest/download
+  # Keeps the throwaway machine's password out of this public log.
+  HIDE: 's/(shown only now): .*/(shown only now): [hidden]/'
 
 jobs:
   server:
@@ -30,22 +32,30 @@ jobs:
       - name: One-line install
         run: |
           if [ "${{ matrix.account }}" = root ]; then
-            curl -LsSf "$BASE/install.sh" | sudo -H sh | tee install.log
+            curl -LsSf "$BASE/install.sh" | sudo -H sh | sed "$HIDE" | tee install.log
           else
-            curl -LsSf "$BASE/install.sh" | sh | tee install.log
+            curl -LsSf "$BASE/install.sh" | sh | sed "$HIDE" | tee install.log
           fi
-          grep -q "Sign-in password" install.log
+          grep -qi "sign-in password (shown only now)" install.log
           grep -q "ssh -L 8420" install.log
       - name: It runs and is locked
         run: |
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8420/settings)" = 303
+      - name: The service is enabled, so it starts after a reboot
+        run: |
+          if [ "${{ matrix.account }}" = root ]; then
+            systemctl is-active jobdraft && systemctl is-enabled jobdraft
+          else
+            systemctl --user is-active jobdraft && systemctl --user is-enabled jobdraft
+            loginctl show-user "$(id -un)" --property=Linger | grep -q yes
+          fi
       - name: Running it again updates and keeps the password
         run: |
           if [ "${{ matrix.account }}" = root ]; then
-            curl -LsSf "$BASE/install.sh" | sudo -H sh | tee again.log
+            curl -LsSf "$BASE/install.sh" | sudo -H sh | sed "$HIDE" | tee again.log
           else
-            curl -LsSf "$BASE/install.sh" | sh | tee again.log
+            curl -LsSf "$BASE/install.sh" | sh | sed "$HIDE" | tee again.log
           fi
           grep -q "already set" again.log
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8420/health && break; sleep 1; done
