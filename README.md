@@ -2,7 +2,11 @@
 
 **Paste a job. Get an honest draft in Gmail. You press Send.**
 
-jobdraft is a small app you run on your own laptop or server. Paste a job description (text or a screenshot). It scores the job against your resume, writes a short application email using sentences *you* approved, and saves it as a Gmail draft with your resume attached.
+Job posts keep arriving in WhatsApp groups and on social media, as text or as screenshots. Reading each one, working out if it suits you, then writing the mail: it's not easy, and it eats up time when you apply to many jobs.
+
+With jobdraft you copy the post (or the screenshot) and paste it in. It checks how well you fit. It then writes a short email from the points you have set about yourself, and saves it as a Gmail draft with your resume attached. You read it and press Send.
+
+It is a small app that runs on your own laptop or server. It is meant for jobs where you apply **by email**; it does not fill in company portals or forms.
 
 - **It never sends anything.** There is no sending code, and a test fails the build if any appears.
 - **It never invents your experience.** Your facts are copied into the letter word for word.
@@ -181,7 +185,7 @@ Create an [app password](https://myaccount.google.com/apppasswords) (it needs 2-
 
 ## What it does not do
 
-By design: no auto-apply, no sending, no reading your mail, no scraping job sites. For now: one resume, one person.
+By design: no auto-apply, no sending, no reading your mail, no scraping job sites. It does not fill in company portals or application forms, and it does not change your resume. For now: one resume, one person.
 
 ## Develop
 
