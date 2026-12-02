@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-02)
 
 - `jobdraft uninstall --delete-data` and Settings > Delete all data now also remove the data folder when nothing else is in it.
 
