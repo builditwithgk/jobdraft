@@ -90,7 +90,7 @@ def test_export_does_not_overwrite(tmp_path):
 
 def test_doctor_reports_what_is_missing(tmp_path, capsys):
     assert cli.main(["--home", str(tmp_path), "doctor"]) == 1
-    assert "Enter your API key" in capsys.readouterr().out
+    assert "notice" in capsys.readouterr().out  # nothing is tried before the notice is accepted
 
 
 def test_modal_setup_points_the_app_at_the_new_server(home, monkeypatch):

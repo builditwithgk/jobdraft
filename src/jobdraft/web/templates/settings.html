@@ -2,6 +2,26 @@
 {% block title %}Settings · jobdraft{% endblock %}
 {% block content %}
 <h1>Settings</h1>
+
+{% if not accepted %}
+<section class="card notice" id="notice">
+  <h2>Before you start</h2>
+  <ul>{% for point in notice_points %}<li>{{ point }}</li>{% endfor %}</ul>
+  <p>Step-by-step help for keys and passwords: <a href="{{ guide_url }}" target="_blank" rel="noopener noreferrer">setup guide</a>.</p>
+  <form method="post" action="/settings/accept">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="check"><input type="checkbox" name="agree" value="yes" required> I have read this, and I am responsible for how I use jobdraft.</label>
+    <button>Accept and continue</button>
+  </form>
+</section>
+{% else %}
+<details class="card notice" id="notice">
+  <summary>The notice you accepted ({{ s.accepted_at[:10] }}) &middot; read it again</summary>
+  <ul>{% for point in notice_points %}<li>{{ point }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+<fieldset class="gate" {% if not accepted %}disabled{% endif %}>
 <ol class="steps">
   <li class="{{ 'done' if 'model' not in missing }}"><a href="#model">AI model</a></li>
   <li class="{{ 'done' if 'resume' not in missing }}"><a href="#resume">Resume</a></li>
@@ -17,11 +37,12 @@
     <label>Provider
       <select name="preset" id="preset">
         {% for key, p in presets.items() %}
-        <option value="{{ key }}" {% if s.model.preset == key %}selected{% endif %} data-url="{{ p.base_url }}" data-model="{{ p.model }}" data-help="{{ p.help }}">{{ p.label }}</option>
+        <option value="{{ key }}" {% if s.model.preset == key %}selected{% endif %} data-url="{{ p.base_url }}" data-model="{{ p.model }}" data-help="{{ p.help }}" data-guide="{{ p.guide }}">{{ p.label }}</option>
         {% endfor %}
       </select>
     </label>
-    <p class="hint" id="preset-help">{{ presets.get(s.model.preset, presets["custom"]).help }}</p>
+    <p class="hint" id="preset-help">{{ presets.get(s.model.preset, presets["custom"]).help }}
+      <a id="guide-link" href="{{ guide_url }}#{{ presets.get(s.model.preset, presets['custom']).guide }}" target="_blank" rel="noopener noreferrer">Step-by-step guide</a></p>
     <label>API key
       <input type="password" name="api_key" autocomplete="off" placeholder="{{ 'A key is saved. Leave empty to keep it.' if has_key else 'Paste your key' }}">
     </label>
@@ -114,7 +135,7 @@
 
 <section class="card" id="gmail">
   <h2>5. Gmail drafts (optional)</h2>
-  <p class="hint">Create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">app password</a> (needs 2-Step Verification). An app password gives full access to your mailbox; jobdraft only adds drafts, never reads or sends, and you can revoke the password at any time. Company Workspace accounts usually cannot use one: use the email file or copy instead.</p>
+  <p class="hint">Create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">app password</a> (needs 2-Step Verification; <a href="{{ guide_url }}#gmail-app-password" target="_blank" rel="noopener noreferrer">step-by-step guide</a>). An app password gives full access to your mailbox; jobdraft only adds drafts, never reads or sends, and you can revoke the password at any time. Company Workspace accounts usually cannot use one: use the email file or copy instead.</p>
   <form method="post" action="/settings/gmail" data-busy="Signing in…">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Gmail address <input type="email" name="address" value="{{ s.gmail.address }}" autocomplete="off"></label>
@@ -144,4 +165,5 @@
     <small>Drafts already in Gmail stay there.{% if server_mode %} Your sign-in password is kept.{% endif %}</small>
   </form>
 </section>
+</fieldset>
 {% endblock %}

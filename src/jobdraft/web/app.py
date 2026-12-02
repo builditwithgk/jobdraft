@@ -19,11 +19,13 @@ from .. import __version__, db, export, mail, security
 from ..constants import (
     DIMENSION_LABELS,
     DIMENSIONS,
+    GUIDE_URL,
     JOB_STATUSES,
     LOW_SCORE,
     MAX_IMAGE_BYTES,
     MAX_RESUME_BYTES,
     MIN_FACTS,
+    NOTICE_POINTS,
 )
 from ..flow import App, FlowError
 from ..llm import presets
@@ -41,6 +43,7 @@ _OPEN_PATHS = ("/login", "/health", "/static/")
 #: Messages shown after a redirect. Only these keys are accepted from the address bar.
 NOTICES = {
     "saved": "Saved.",
+    "accepted": "Thank you. You can now set up the model.",
     "resume": "Resume saved and read.",
     "facts": "Facts added.",
     "key-cleared": "Saved. The server address changed, so the stored key was removed: enter it again.",
@@ -187,7 +190,8 @@ def create_app(
             has_gmail_password=bool(app_core.home.gmail_password(settings.gmail)),
             has_resume=app_core.home.resume_path(settings) is not None,
             facts_ready=len(settings.letter.facts) >= MIN_FACTS, min_facts=MIN_FACTS,
-            data_folder=str(app_core.home.root), **extra,
+            data_folder=str(app_core.home.root), accepted=app_core.accepted(settings),
+            notice_points=NOTICE_POINTS, guide_url=GUIDE_URL, **extra,
         )
 
     def save_section(name: str, values: dict[str, Any]) -> None:
@@ -205,6 +209,13 @@ def create_app(
     def settings_view(request: Request):
         return settings_page(request)
 
+    @web.post("/settings/accept", dependencies=protected)
+    def accept(request: Request, agree: str = Form("")):
+        if agree != "yes":
+            raise FlowError("Tick the box to accept the notice.")
+        app_core.accept_notice()
+        return go("/settings", "accepted")
+
     @web.post("/settings/model", dependencies=protected)
     def save_model(
         request: Request, preset: str = Form("openai"), base_url: str = Form(""),
@@ -213,6 +224,7 @@ def create_app(
     ):
         if demo:
             raise FlowError("The model cannot be changed in demo mode.")
+        app_core.require_accepted()
         if preset not in presets.PRESETS:
             raise FlowError("Choose a provider from the list.")
         if limit_parameter not in ("", "max_tokens", "max_completion_tokens"):
@@ -296,6 +308,7 @@ def create_app(
 
     def gmail_client() -> mail.GmailDrafts:
         settings = app_core.settings()
+        app_core.require_accepted(settings)
         return mail.GmailDrafts(
             settings.gmail.address, app_core.home.gmail_password(settings.gmail),
             settings.gmail.host, settings.gmail.port,
@@ -309,6 +322,7 @@ def create_app(
     ):
         if demo:
             raise FlowError("Gmail is switched off in demo mode.")
+        app_core.require_accepted()
         address = mail.clean_address(address, "Gmail")
         host = host.strip() or "imap.gmail.com"
         save_section("gmail", {"address": address, "host": host, "port": port})

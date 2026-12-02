@@ -1,8 +1,10 @@
 import pytest
 
 from jobdraft import db
+from jobdraft.constants import NOTICE_VERSION
 from jobdraft.demo import samples
 from jobdraft.flow import FlowError, image_type, unsupported_figures
+from jobdraft.settings import Settings
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 
@@ -114,6 +116,9 @@ def test_a_letter_needs_approved_facts(app, posting, model):
 def test_uploading_a_resume_fills_empty_settings(home, model):
     from jobdraft.flow import App
 
+    settings = Settings()
+    settings.accepted_notice = NOTICE_VERSION
+    home.save(settings)
     home.set_bound_secret("api_key:openai", "k", "https://api.openai.com/v1")
     app = App(home, client_factory=model)
     app.save_resume("C:\\folder\\My Resume.txt", samples.RESUME.encode())

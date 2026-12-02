@@ -75,7 +75,13 @@ UNIT
             sudo loginctl enable-linger "$(id -un)" ||
             say "Run 'sudo loginctl enable-linger $(id -un)' so it keeps running after you log out."
     fi
-    say "jobdraft is running on this server, port $port, for this machine only."
+    say "jobdraft is running on this server, port $port, for this machine only. It starts again after a reboot."
+    if [ "$(id -u)" -eq 0 ]; then ctl="systemctl"; else ctl="systemctl --user"; fi
+    printf 'Stop: %s stop jobdraft   Start: %s start jobdraft   Status: %s status jobdraft
+' "$ctl" "$ctl" "$ctl"
+    printf 'New password: %s password
+
+' "$app"
     printf 'From your own computer:\n\n    ssh -L %s:127.0.0.1:%s %s@your-server\n\nthen open http://localhost:%s and sign in.\n' \
         "$port" "$port" "$(id -un)" "$port"
 }
@@ -95,6 +101,12 @@ install_desktop() {
             "$app" >"$shortcut"
     fi
     say "Added a shortcut: $shortcut"
+    printf '
+Every day: open the shortcut above, or type  jobdraft  in a terminal.
+'
+    printf 'To stop it, close its window or press Ctrl+C. Your work is saved as you go.
+
+'
     if [ "${JOBDRAFT_NO_START:-}" = 1 ]; then
         say "Installed. Start it with: $app"
     else

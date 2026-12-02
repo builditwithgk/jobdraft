@@ -43,7 +43,33 @@ jobdraft demo
 
 A fictional person, three jobs and saved model replies. No key, no network, nothing real. It uses a temporary folder and cannot touch your data.
 
-### On a VPS
+## Everyday use
+
+**On a computer, jobdraft runs only while its window is open.**
+
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| **Start** | **Start menu → jobdraft**, or type `jobdraft` in a terminal | Double-click `jobdraft.command` in the *Applications* folder inside your home folder, or type `jobdraft` in Terminal | **jobdraft** in your application menu, or type `jobdraft` |
+| **Stop** | Close the window, or press **Ctrl+C** | Close the window, or **Ctrl+C** | Close the window, or **Ctrl+C** |
+
+Your browser opens by itself at <http://localhost:8420>; you can bookmark it. Your work is saved as you go, so stopping is safe. Starting it again while it is already running just opens the browser.
+
+If another program uses port 8420, start with `jobdraft --port 8430`, or set the `JOBDRAFT_PORT` environment variable once (Windows: `setx JOBDRAFT_PORT 8430`, then open a new window).
+
+**On a server, it runs in the background and starts again after a reboot.** Nothing to start each day.
+
+| | Installed with the script | Installed with Docker |
+|---|---|---|
+| Status | `systemctl --user status jobdraft` | `docker ps` |
+| Stop | `systemctl --user stop jobdraft` | `docker stop jobdraft` |
+| Start | `systemctl --user start jobdraft` | `docker start jobdraft` |
+| Restart | `systemctl --user restart jobdraft` | `docker restart jobdraft` |
+| Turn off for good | `systemctl --user disable --now jobdraft` | `docker rm -f jobdraft` (your data stays in its volume) |
+| New password | `~/.local/bin/jobdraft password` | `docker exec jobdraft jobdraft password` |
+
+If you installed as `root`, leave out `--user` in the `systemctl` commands.
+
+## On a VPS
 
 The same macOS/Linux command notices a server without a screen, sets up a background service and prints a password **once**. Then, from your own computer:
 
@@ -53,7 +79,7 @@ ssh -L 8420:127.0.0.1:8420 you@your-server
 
 Open <http://localhost:8420> and sign in. Lost the password? Run `jobdraft password` on the server, which also signs everyone out.
 
-jobdraft listens only on the server itself. If you want it on a public address, put your own HTTPS reverse proxy in front of it and add the name with `jobdraft serve --allow-host jobs.example.com`. Do not expose it over plain HTTP.
+jobdraft listens only on the server itself, so you reach it through that SSH command. If you want it on a public address, put your own HTTPS reverse proxy in front of it and add the name with `jobdraft serve --allow-host jobs.example.com`. Do not expose it over plain HTTP.
 
 ### With Docker
 
@@ -62,10 +88,15 @@ docker run -d --name jobdraft --restart unless-stopped -p 127.0.0.1:8420:8420 -v
 docker logs jobdraft    # shows the first password, once
 ```
 
+Then use the same SSH command as above to reach it. On your own computer, Docker needs no SSH: open <http://localhost:8420> and sign in with the password from the logs.
+
 ## Set up (in the browser)
+
+You need an AI provider account and, for Gmail drafts, a Gmail app password. **Follow the [setup guide](docs/SETUP-KEYS.md) for step-by-step instructions.**
 
 | Step | What you do |
 |---|---|
+| 0. Notice | Read the notice at the top of Settings and tick the box |
 | 1. AI model | Choose a provider, paste your key, press **Save and test** |
 | 2. Resume | Upload one PDF, Word or text file with selectable text |
 | 3. Letter | Press **Suggest facts**, tick and edit the true ones (at least 3), add your closing and signature |
@@ -74,19 +105,32 @@ docker logs jobdraft    # shows the first password, once
 
 Then paste a job on **New job**.
 
+## Your responsibility
+
+jobdraft is a tool. **You are responsible for how you use it.**
+
+- **Your accounts, their terms.** You use your own accounts with OpenAI, DeepSeek, Google, Modal or any other service, under their terms. jobdraft is **not affiliated with, endorsed by or sponsored by** any of them.
+- **Costs.** You pay your provider directly. jobdraft cannot limit your spending: add only a little credit and set a budget with your provider.
+- **Your information.** Your resume text, the job text and your facts are sent to the AI provider you choose. Check its data policy, and make sure you are allowed to share that information under the rules that apply to you (your employer, the job site, privacy law).
+- **Keys and passwords.** Keep them private and remove them if in doubt. A Gmail app password gives full access to your mailbox.
+- **The AI can be wrong.** It can make mistakes, including wrong or invented details. Read and correct every letter. You are responsible for everything you send and every application you make.
+- **No warranty.** jobdraft is provided as it is, under the [MIT licence](LICENSE), without warranty. It is not career, legal or financial advice.
+
+The app shows this notice before you can enter a key.
+
 ## AI providers
 
 | Provider | Notes |
 |---|---|
 | OpenAI | Default model `gpt-6-luna` |
-| DeepSeek | Default model `deepseek-flash`. Your data is processed by DeepSeek in China |
+| DeepSeek | Default model `deepseek-flash`. DeepSeek is a company based in China; check its privacy policy |
 | Modal | Your own model server: run `jobdraft modal setup`. Modal includes $30 of credit a month but **needs a payment card and charges for use beyond it**, so set a budget. The first run downloads about 32 GB into your Modal account |
 | Ollama | Free, on your own computer. Enter the model name. Screenshots need a vision model; small models may give weaker results. From Docker use `http://host.docker.internal:11434/v1` (on Linux also add `--add-host=host.docker.internal:host-gateway`) |
 | Other | Any OpenAI-compatible chat completions address |
 
 Each provider has its own saved key. If you change a server address, the key is removed and you enter it again.
 
-> **What has been tested:** this first version is tested against stand-in servers. It has not yet been run against the live services above. Please [report](https://github.com/builditwithgk/jobdraft/issues) what you find. Model names and prices change; both are editable.
+> **What has been tested:** this version has been run against stand-in servers and tried by hand with one real AI provider. Gmail, Modal, Ollama and the other providers have not been run against the live services yet. Please [report](https://github.com/builditwithgk/jobdraft/issues) what you find. Model names and prices change; both are editable.
 
 The job page shows the tokens used and, for models with a known price, an estimate of the cost. There is no spending limit inside jobdraft: set one with your provider.
 
@@ -108,7 +152,7 @@ The model judges six things; code does the arithmetic. Role type 20%, required s
 
 ## Gmail
 
-Create an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification). Company Google Workspace accounts usually cannot use app passwords.
+Create an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification); see the [setup guide](docs/SETUP-KEYS.md#gmail-app-password). Company Google Workspace accounts usually cannot use app passwords.
 
 **An app password gives full access to your mailbox.** jobdraft uses it only to sign in, find the Drafts folder, add a draft and sign out. It never opens a folder or reads a message; tests enforce this. You can revoke the password at any time. Without Gmail, download the letter as an email file or copy it. Mail programs differ in whether they open that file as an editable draft.
 

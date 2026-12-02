@@ -28,6 +28,8 @@ class Preset:
     #: Shown next to a cost, e.g. when the price used is the highest one.
     price_note: str = ""
     help: str = ""
+    #: The heading in docs/SETUP-KEYS.md with the steps for this provider.
+    guide: str = ""
 
 
 PRESETS: dict[str, Preset] = {
@@ -40,6 +42,7 @@ PRESETS: dict[str, Preset] = {
             extra={"reasoning_effort": "low"},
             prices={"gpt-6-luna": (0.10, 0.50)},
             help="Create a key at platform.openai.com.",
+            guide="openai",
         ),
         Preset(
             "deepseek", "DeepSeek", "https://api.deepseek.com", "deepseek-flash",
@@ -47,11 +50,16 @@ PRESETS: dict[str, Preset] = {
             extra={"thinking": {"type": "disabled"}},
             prices={"deepseek-flash": (0.30, 1.20)},
             price_note="up to",
-            help="Create a key at platform.deepseek.com. Your data is processed by DeepSeek in China.",
+            help=(
+                "Create a key at platform.deepseek.com. DeepSeek is a company based in China: "
+                "check its privacy policy."
+            ),
+            guide="deepseek",
         ),
         Preset(
             "modal", "Modal (your own model server)", "", "jobdraft-model",
             warmup=True,
+            guide="modal",
             help=(
                 "Run `jobdraft modal setup` first. Modal gives $30 of credit each month, "
                 "needs a payment card, and charges for use beyond the credit: set a budget there."
@@ -62,10 +70,12 @@ PRESETS: dict[str, Preset] = {
             needs_key=False,
             prices={"*": (0.0, 0.0)},
             help="Install Ollama, pull a model, and enter its name. Screenshots need a vision model.",
+            guide="ollama",
         ),
         Preset(
             "custom", "Other (OpenAI-compatible)", "", "",
             help="Any service that offers an OpenAI-style chat completions address.",
+            guide="setting-up-keys-and-passwords",
         ),
     )
 }

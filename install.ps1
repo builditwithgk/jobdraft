@@ -62,6 +62,9 @@
         Write-Host "No shortcut was made. Start it with: $app"
     }
 
+    Write-Host ''
+    Write-Host 'Every day: start it from the Start menu (jobdraft) or type  jobdraft  in a terminal.'
+    Write-Host 'To stop it, close its window or press Ctrl+C. Your work is saved as you go.'
     if ($env:JOBDRAFT_NO_START -eq '1') {
         Write-Host "Installed. Start it with: $app"
     } else {

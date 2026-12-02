@@ -59,6 +59,10 @@ if (preset) {
     url.value = "";
     model.placeholder = option.dataset.model || "Required";
     url.placeholder = option.dataset.url || "Required, ending in /v1";
-    document.getElementById("preset-help").textContent = option.dataset.help;
+    const help = document.getElementById("preset-help");
+    const link = document.getElementById("guide-link");
+    help.textContent = option.dataset.help + " ";
+    link.href = link.href.split("#")[0] + "#" + option.dataset.guide;
+    help.appendChild(link);
   });
 }

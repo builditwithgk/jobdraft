@@ -67,4 +67,8 @@ th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-
 details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 code { overflow-wrap: anywhere; }
+.gate { border: 0; padding: 0; margin: 0; min-width: 0; }
+.gate:disabled { opacity: .45; }
+.notice ul { padding-left: 1.2rem; }
+.notice li { margin-bottom: 6px; }
 footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 16px; }

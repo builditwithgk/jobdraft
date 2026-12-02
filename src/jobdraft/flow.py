@@ -21,13 +21,14 @@ from .constants import (
     MAX_POSTING_CHARS,
     MIN_FACTS,
     MIN_POSTING_CHARS,
+    NOTICE_VERSION,
 )
 from .llm import presets, prompts
 from .llm.client import LLMClient, LLMError, LLMResult, connection_for
 from .llm.schemas import ExtractedJob, ResumeProfile
 from .llm.tasks import LLMTasks, SchemaError
 from .settings import Home, Settings
-from .util import find_email, from_json, truncate
+from .util import find_email, from_json, truncate, utcnow_iso
 
 #: Screenshot types by their first bytes; the browser's claimed type is not trusted.
 _IMAGE_MAGIC = ((b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
@@ -59,6 +60,21 @@ class App:
     def settings(self) -> Settings:
         return self.home.load()
 
+    @staticmethod
+    def accepted(settings: Settings) -> bool:
+        return settings.accepted_notice == NOTICE_VERSION
+
+    def require_accepted(self, settings: Settings | None = None) -> None:
+        """Nothing is sent to a provider, and no key or password is stored, before the notice is accepted."""
+        if not self.accepted(settings or self.settings()):
+            raise FlowError("Read the notice at the top of Settings and tick the box first.")
+
+    def accept_notice(self) -> None:
+        settings = self.settings()
+        settings.accepted_notice = NOTICE_VERSION
+        settings.accepted_at = utcnow_iso()
+        self.home.save(settings)
+
     def api_key(self, settings: Settings) -> str:
         """Each provider has its own key, so one is never sent to another."""
         model = settings.model
@@ -68,6 +84,7 @@ class App:
     def _tasks(self, settings: Settings, job_id: int | None = None) -> Iterator[tuple[LLMTasks, list[int]]]:
         """Model tasks whose every call is recorded. Yields the tasks and the call ids."""
         calls: list[int] = []
+        self.require_accepted(settings)
         if not self._lock.acquire(timeout=1):
             raise FlowError("Another request to the model is still running. Wait for it to finish.")
         try:
@@ -99,6 +116,7 @@ class App:
     def test_model(self) -> str:
         """One tiny request, to show the address, key and model name work."""
         settings = self.settings()
+        self.require_accepted(settings)
         try:
             connection = connection_for(settings.model, self.api_key(settings))
             with self._client_factory(connection) as client:
@@ -155,6 +173,8 @@ class App:
         """What still stops a posting from being scored."""
         settings = self.settings()
         missing = []
+        if not self.accepted(settings):
+            missing.append("notice")
         try:
             connection_for(settings.model, self.api_key(settings))
         except LLMError:
@@ -168,6 +188,7 @@ class App:
     def add_job(self, text: str = "", image: bytes | None = None, seen_on: str = "") -> tuple[int, bool]:
         """Read and score one posting. Returns (job id, whether it was already there)."""
         settings = self.settings()
+        self.require_accepted(settings)
         if self.missing_setup():
             raise FlowError("Finish setting up the model and your resume first.")
         text = (text or "").strip()

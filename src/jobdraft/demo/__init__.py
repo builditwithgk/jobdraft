@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from ..constants import NOTICE_VERSION
 from ..flow import App
 from ..llm.client import LLMError, LLMResult
 from ..settings import Home, Settings
@@ -57,6 +58,7 @@ class DemoClient:
 def seed(home: Home) -> App:
     """Fill an empty data folder with the sample person and jobs."""
     settings = Settings()
+    settings.accepted_notice = NOTICE_VERSION  # nothing leaves this machine in the demo
     settings.model.preset = "ollama"
     settings.model.model = "sample-data"
     settings.resume_file = "resume.txt"

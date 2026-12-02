@@ -84,6 +84,9 @@ class Settings(_Section):
     preferences: Preferences = Field(default_factory=Preferences)
     gmail: GmailSettings = Field(default_factory=GmailSettings)
     weights: dict[str, float] = Field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
+    #: The version of the notice the user accepted, and when.
+    accepted_notice: str = ""
+    accepted_at: str = ""
     #: The stored resume's file name inside the data folder.
     resume_file: str = ""
     #: The name the resume was uploaded with; used when attaching it.

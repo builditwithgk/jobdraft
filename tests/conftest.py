@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from jobdraft.constants import NOTICE_VERSION
 from jobdraft.demo import samples
 from jobdraft.flow import App
 from jobdraft.llm.client import LLMError, LLMResult
@@ -80,6 +81,7 @@ def home(tmp_path) -> Home:
 def app(home, model) -> App:
     """A fully set up app talking to the stand-in model."""
     settings = Settings()
+    settings.accepted_notice = NOTICE_VERSION
     settings.resume_file = "resume.txt"
     settings.resume_name = "Sam-Rivera-Resume.txt"
     settings.resume_profile = samples.PROFILE
