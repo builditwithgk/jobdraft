@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `jobdraft uninstall --delete-data` and Settings > Delete all data now also remove the data folder when nothing else is in it.
+
 ## 0.1.1 (2026-12-02)
 
 - Step-by-step setup guide for OpenAI, DeepSeek, Gmail app passwords, Ollama and Modal (`docs/SETUP-KEYS.md`), linked from Settings.

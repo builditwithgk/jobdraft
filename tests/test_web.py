@@ -180,6 +180,13 @@ def test_preferences(client, app):
     assert prefs.preferred == ["Remote", "Berlin"] and prefs.aliases == {"blr": "bangalore"}
 
 
+def test_delete_all_removes_the_folder_when_it_is_empty_and_the_app_keeps_working(client, app):
+    post(client, "/data/delete", {"confirm": "DELETE"})
+    assert not app.home.root.joinpath("resume.txt").exists()
+    assert client.get("/jobs").status_code == 200  # the database is made again
+    assert client.get("/settings").status_code == 200
+
+
 def test_delete_all_needs_the_word_and_removes_only_our_files(client, app):
     (app.home.root / "mine.txt").write_text("not jobdraft's")
     assert post(client, "/data/delete", {"confirm": "delete"}).status_code == 400

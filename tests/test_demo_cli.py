@@ -124,3 +124,4 @@ def test_uninstall_keeps_data_unless_asked(home, monkeypatch, tmp_path):
     assert home.db_path.exists()
     uninstall.run(home, delete_data=True, execute=lambda *a, **k: None)
     assert not home.db_path.exists()
+    assert not home.root.exists()  # nothing is left behind

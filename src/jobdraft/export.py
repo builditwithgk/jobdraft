@@ -38,7 +38,10 @@ def export_zip(home: Home) -> bytes:
 
 
 def delete_all(home: Home, keep_password: bool = False) -> None:
-    """Remove jobdraft's files. With `keep_password`, a server stays locked."""
+    """Remove jobdraft's files, and the folder itself if that leaves it empty.
+
+    With `keep_password`, a server stays locked, so the folder stays too.
+    """
     password = home.secret("password_hash") if keep_password else ""
     paths = [home.root / name for name in _OWNED]
     for pattern in _OWNED_PATTERNS:
@@ -47,3 +50,8 @@ def delete_all(home: Home, keep_password: bool = False) -> None:
         path.unlink(missing_ok=True)
     if password:
         home.set_secret("password_hash", password)
+        return
+    try:
+        home.root.rmdir()  # only succeeds when nothing else is in it, so other files are never touched
+    except OSError:
+        pass
