@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a provider comparison, a cost section with verified prices and a worked example, and a step-by-step Modal guide with budget and stop instructions. Modal is labelled advanced and untested.
+
 ## 0.1.2 (2026-12-02)
 
 - `jobdraft uninstall --delete-data` and Settings > Delete all data now also remove the data folder when nothing else is in it.

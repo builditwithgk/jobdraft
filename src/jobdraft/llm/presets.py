@@ -59,7 +59,7 @@ PRESETS: dict[str, Preset] = {
         Preset(
             "modal", "Modal (your own model server)", "", "jobdraft-model",
             warmup=True,
-            guide="modal",
+            guide="modal-your-own-model-server",
             help=(
                 "Run `jobdraft modal setup` first. Modal gives $30 of credit each month, "
                 "needs a payment card, and charges for use beyond the credit: set a budget there."
@@ -70,7 +70,7 @@ PRESETS: dict[str, Preset] = {
             needs_key=False,
             prices={"*": (0.0, 0.0)},
             help="Install Ollama, pull a model, and enter its name. Screenshots need a vision model.",
-            guide="ollama",
+            guide="ollama-free-runs-on-your-own-computer",
         ),
         Preset(
             "custom", "Other (OpenAI-compatible)", "", "",

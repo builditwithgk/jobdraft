@@ -124,19 +124,33 @@ The app shows this notice before you can enter a key.
 
 ## AI providers
 
-| Provider | Notes |
-|---|---|
-| OpenAI | Default model `gpt-6-luna` |
-| DeepSeek | Default model `deepseek-flash`. DeepSeek is a company based in China; check its privacy policy |
-| Modal | Your own model server: run `jobdraft modal setup`. Modal includes $30 of credit a month but **needs a payment card and charges for use beyond it**, so set a budget. The first run downloads about 32 GB into your Modal account |
-| Ollama | Free, on your own computer. Enter the model name. Screenshots need a vision model; small models may give weaker results. From Docker use `http://host.docker.internal:11434/v1` (on Linux also add `--add-host=host.docker.internal:host-gateway`) |
-| Other | Any OpenAI-compatible chat completions address |
+Pick one. **Start with OpenAI or DeepSeek**: they are the easiest, and the cheapest to try. Step-by-step instructions for each are in the [setup guide](docs/SETUP-KEYS.md).
 
-Each provider has its own saved key. If you change a server address, the key is removed and you enter it again.
+| Provider | Best for | Rough cost | Setup |
+|---|---|---|---|
+| **OpenAI** | Easiest start, good quality. Default model `gpt-6-luna` | About a tenth of a cent per job (see below) | About 10 minutes. Needs a card and at least $5 of credit |
+| **DeepSeek** | The cheapest hosted option. Default model `deepseek-flash`. DeepSeek is a company based in China; check its privacy policy | About a tenth to a quarter of a cent per job | About 10 minutes. Needs a top-up |
+| **Ollama** | Free, and your data stays on your computer. Results depend on the model and your hardware; small models may write weaker letters. Screenshots need a vision model | Free | About 15 minutes plus the model download |
+| **Modal** | **Advanced, and not yet tested against a real account.** Your own model server on a rented GPU | Billed by GPU time, about $2 an hour; see the guide | Long: a 32 GB download and several steps. [Guide](docs/SETUP-KEYS.md#modal-your-own-model-server) |
+| **Other** | Any OpenAI-compatible chat completions address | Depends | You enter the address and model |
+
+Each provider has its own saved key. If you change a server address, the key is removed and you enter it again. From Docker, an Ollama on your computer is at `http://host.docker.internal:11434/v1` (on Linux also add `--add-host=host.docker.internal:host-gateway`).
 
 > **What has been tested:** this version has been run against stand-in servers and tried by hand with one real AI provider. Gmail, Modal, Ollama and the other providers have not been run against the live services yet. Please [report](https://github.com/builditwithgk/jobdraft/issues) what you find. Model names and prices change; both are editable.
 
-The job page shows the tokens used and, for models with a known price, an estimate of the cost. There is no spending limit inside jobdraft: set one with your provider.
+### What it costs
+
+You pay your AI provider directly, and jobdraft cannot limit your spending: set a budget with your provider.
+
+One job (reading the post, scoring it, writing the letter) sends roughly **4,200 tokens** to the model and gets back roughly **1,150**. That is an estimate from the app's own prompts, and it changes with the length of the job post and of your resume. A screenshot adds one more request.
+
+| Provider | Price per million tokens (input / output) | One job, about | 100 jobs, about |
+|---|---|---|---|
+| OpenAI `gpt-6-luna` | $0.10 / $0.50 | $0.001 | $0.10 |
+| DeepSeek `deepseek-flash`, off-peak | $0.15 / $0.60 | $0.0013 | $0.13 |
+| DeepSeek `deepseek-flash`, peak hours | $0.30 / $1.20 | $0.0026 | $0.26 |
+
+Prices were read from the providers' own pages on 9 December 2026 and can change. Reasoning models can use extra tokens, so **check the real numbers**: every job page shows the tokens used and, for known models, an estimated cost. Look at the first few jobs before you rely on these figures.
 
 ## How a letter is built
 

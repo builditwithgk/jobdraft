@@ -6,9 +6,33 @@ jobdraft needs **an AI provider** (OpenAI, DeepSeek, Modal or Ollama) and, if yo
 > - You use your own accounts under each company's terms. jobdraft is **not affiliated with, endorsed by or sponsored by** OpenAI, DeepSeek, Google, Modal or Ollama.
 > - **You pay your provider directly.** jobdraft cannot limit what you spend. Add only a small amount of credit at first, and watch your balance.
 > - Keys and passwords are secrets. Never paste them into chat, email, screenshots, issues or code. If one leaks, delete it at the provider and make a new one.
-> - These steps were checked against the providers' own help pages on 2 December 2026. Websites change. If a page looks different, follow what the provider's page says and trust it over this guide.
+> - These steps were checked against the providers' own pages on 2 and 9 December 2026. Websites change. If a page looks different, follow what the provider's page says and trust it over this guide.
 
 Enter every key and password only in jobdraft's **Settings** page.
+
+## Which one should I pick?
+
+**If you are unsure, start with OpenAI or DeepSeek.**
+
+| | OpenAI | DeepSeek | Ollama | Modal |
+|---|---|---|---|---|
+| **Easiest?** | Yes | Yes | Medium | **No, advanced** |
+| **Cost** | A tenth of a cent per job or so | A tenth to a quarter of a cent | Free | Billed by GPU time |
+| **Your data** | Sent to OpenAI | Sent to DeepSeek, a company based in China | Stays on your computer | Sent to the server you run in your Modal account |
+| **Needs** | Card, at least $5 credit | Account and a top-up | A computer that can run a model | Card, 32 GB download, several steps |
+| **Tested with real accounts** | Tried by hand | Not yet | Not yet | **Not yet** |
+
+## What it costs
+
+One job sends roughly 4,200 tokens and gets back roughly 1,150 (an estimate from the app's own prompts; it varies with the length of the post and your resume).
+
+| Provider | Price per million tokens (input / output) | One job, about | 100 jobs, about |
+|---|---|---|---|
+| OpenAI `gpt-6-luna` | $0.10 / $0.50 | $0.001 | $0.10 |
+| DeepSeek `deepseek-flash`, off-peak | $0.15 / $0.60 | $0.0013 | $0.13 |
+| DeepSeek `deepseek-flash`, peak hours | $0.30 / $1.20 | $0.0026 | $0.26 |
+
+These come from the providers' own pricing pages and change. Reasoning models can use extra tokens, and a screenshot adds a request. **Look at the first few jobs:** each job page shows the tokens used and an estimated cost. You pay the provider, not jobdraft, and jobdraft cannot stop you spending, so set a budget or keep your credit small.
 
 ## OpenAI
 
@@ -66,7 +90,30 @@ Good to know:
 
 ## Modal (your own model server)
 
-Run `jobdraft modal setup` and read what it prints first. Modal includes some free credit each month, **needs a payment card, and charges for use beyond the credit**. Set a budget in your Modal account before you start. The first run downloads about 32 GB into your Modal account.
+> **Advanced, and not yet tested against a real Modal account.** Choose OpenAI or DeepSeek unless you specifically want your own model server. If a step here does not match what you see, stop and follow Modal's own pages.
+
+jobdraft can publish a vision-capable model on a rented GPU in **your own** Modal account and use it. Your job text goes to that server rather than to an AI company, and you pay Modal for the server time.
+
+**What it costs**
+- Modal's pricing page lists an L40S GPU at about **$2 an hour** (it changes; check <https://modal.com/pricing>). It is billed by the second **while the server runs**, including its start-up and the 3 minutes it stays on after the last request. When it has scaled to zero, nothing is charged for compute.
+- Starting the server can take **several minutes**, and that time is billed. A 15-minute session at $2 an hour is about $0.50.
+- Modal's free plan includes some credit each month, but **a payment method must be on file to use Modal**. Anything beyond the credit is charged.
+- The model is stored in a Modal Volume. Modal's pricing page lists volume storage as free up to 1 TiB a month.
+
+**Steps**
+1. Create an account at <https://modal.com/> and add a payment method.
+2. **Set a budget first.** Go to <https://modal.com/settings/usage> (Usage & Billing) and set a monthly workspace budget and, if you like, a spend limit. Only workspace owners and managers can. Modal's pages describe these caps but not email alerts, so treat the cap as your safety net.
+3. On **your own computer** (not inside Docker), run `jobdraft modal setup`. It prints the cost notice and waits for you to type `yes`.
+4. It then runs four Modal steps in turn. Follow what Modal shows you on screen for the sign-in:
+   1. Sign in to Modal.
+   2. Store a new random server key in a Modal secret named `jobdraft-llm-key`.
+   3. Download the model, about **32 GB**. This is done once and can take a long time.
+   4. Publish the server, an app named `jobdraft-llm`.
+5. When it finishes, jobdraft is switched to Modal and the address and key are saved. In **Settings → 1. AI model** press **Save and test**. The first request after a quiet spell waits for the server to start, for up to 15 minutes.
+
+**To stop paying**
+- Stop the server: `modal app stop jobdraft-llm` (this stops the app and ends its running containers). `modal app list` shows what is deployed.
+- To remove the stored model as well: `modal volume delete huggingface-cache` and `modal volume delete vllm-cache`, and delete the secret `jobdraft-llm-key` in your Modal dashboard. **Be careful:** if you use those volume names for another project of yours, deleting them breaks it.
 
 ## If something goes wrong
 

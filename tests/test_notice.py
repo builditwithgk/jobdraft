@@ -82,3 +82,22 @@ def test_the_demo_needs_no_acceptance(home):
     with db.session(app.home.db_path) as conn:
         assert db.list_jobs(conn)
     assert app.accepted(app.settings())
+
+
+def test_every_guide_link_has_a_heading():
+    """The in-app and README links into the setup guide must land on a real heading."""
+    import re
+    from pathlib import Path
+
+    from jobdraft.llm import presets
+
+    root = Path(__file__).resolve().parents[1]
+
+    def slug(heading):
+        return re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
+
+    guide = (root / "docs" / "SETUP-KEYS.md").read_text(encoding="utf-8")
+    headings = {slug(h) for h in re.findall(r"^#{1,3} (.+)$", guide, re.M)}
+    used = {p.guide for p in presets.PRESETS.values()} | {"gmail-app-password"}
+    used |= set(re.findall(r"SETUP-KEYS\.md#([\w-]+)", (root / "README.md").read_text(encoding="utf-8")))
+    assert used - headings == set()
