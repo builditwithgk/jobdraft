@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}Something went wrong · jobdraft{% endblock %}
 {% block content %}
-<p><a href="/">Back to the start</a> · <a href="/settings">Settings</a></p>
+<div class="page-head"><div><h1>That did not work</h1><p class="lede">The message above says why. Nothing was changed.</p></div></div>
+<div class="actions"><a class="btn second" href="/"><svg class="ico"><use href="#i-back"/></svg>Back to the start</a><a class="btn second" href="/settings"><svg class="ico"><use href="#i-settings"/></svg>Settings</a></div>
 {% endblock %}

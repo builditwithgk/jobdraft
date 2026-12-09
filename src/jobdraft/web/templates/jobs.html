@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Jobs · jobdraft{% endblock %}
 {% block content %}
-<h1>Jobs</h1>
-<nav class="tabs">
+<div class="page-head">
+  <div>
+    <h1>Jobs</h1>
+    <p class="lede">{{ counts.values()|sum }} job{{ "" if counts.values()|sum == 1 else "s" }} so far.</p>
+  </div>
+  <a class="btn" href="/new"><svg class="ico"><use href="#i-plus"/></svg>New job</a>
+</div>
+<nav class="tabs" aria-label="Filter by status">
   <a href="/jobs" {% if not status %}aria-current="page"{% endif %}>All ({{ counts.values()|sum }})</a>
   {% for st in statuses %}{% if counts.get(st) %}
   <a href="/jobs?status={{ st }}" {% if status == st %}aria-current="page"{% endif %}>{{ st.replace("_", " ")|capitalize }} ({{ counts[st] }})</a>
@@ -10,28 +16,35 @@
 </nav>
 <form method="get" action="/jobs" class="search">
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <svg class="ico"><use href="#i-search"/></svg>
   <input name="q" value="{{ q }}" placeholder="Search title or company" aria-label="Search title or company">
-  <button>Search</button>
+  <button class="second">Search</button>
 </form>
 {% if jobs %}
-<div class="scroll">
-<table>
-  <thead><tr><th>Score</th><th>Role</th><th>Company</th><th>Location</th><th>Status</th><th>Added</th></tr></thead>
-  <tbody>
+<ul class="joblist">
   {% for job in jobs %}
-    <tr>
-      <td>{% if job.composite is not none %}<span class="score {% if job.composite >= 75 and job.coverage >= trusted %}high{% endif %}">{{ job.composite|round|int }}</span>{% if job.coverage < trusted %} <small>{{ (job.coverage * 100)|round|int }}% assessed</small>{% endif %}{% else %}–{% endif %}</td>
-      <td><a href="/jobs/{{ job.id }}">{{ job.title or "Untitled role" }}</a></td>
-      <td>{{ job.company or "–" }}</td>
-      <td>{{ job.location or "–" }}</td>
-      <td>{{ job.status.replace("_", " ") }}</td>
-      <td>{{ job.created_at[:10] }}</td>
-    </tr>
+  {% set v = job.composite %}
+  {% set trusted_score = v is not none and job.coverage >= trusted %}
+  <li class="job {{ 'tone-none' if v is none or not trusted_score else ('tone-high' if v >= 75 else ('tone-mid' if v >= 50 else 'tone-low')) }}">
+    <div>
+      {% if v is not none %}<span class="score">{{ v|round|int }}</span>{% if not trusted_score %}<small>{{ (job.coverage * 100)|round|int }}% assessed</small>{% endif %}{% else %}<span class="score">–</span>{% endif %}
+    </div>
+    <div>
+      <h3><a href="/jobs/{{ job.id }}">{{ job.title or "Untitled role" }}</a></h3>
+      <div class="meta">{{ job.company or "Company not stated" }} · {{ job.location or "Location not stated" }}</div>
+    </div>
+    <div class="side-meta">
+      <span class="chip st-{{ job.status }}">{{ job.status.replace("_", " ") }}</span>
+      <span>{{ job.created_at[:10] }}</span>
+    </div>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-</div>
+</ul>
 {% else %}
-<p class="empty">No jobs here yet. <a href="/new">Paste one</a>.</p>
+<div class="empty-state">
+  <p><strong>No jobs here yet.</strong></p>
+  <p>Paste a job post and it will show up here with its score.</p>
+  <a class="btn" href="/new">Paste a job</a>
+</div>
 {% endif %}
 {% endblock %}

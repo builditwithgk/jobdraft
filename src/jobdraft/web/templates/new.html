@@ -1,22 +1,35 @@
 {% extends "base.html" %}
 {% block title %}New job · jobdraft{% endblock %}
 {% block content %}
-<h1>New job</h1>
+<div class="page-head">
+  <div>
+    <h1>New job</h1>
+    <p class="lede">Paste a job post or drop a screenshot. jobdraft reads it, checks how well you fit and gets a draft ready.</p>
+  </div>
+</div>
 {% if missing %}
 {% set names = {"notice": "read and accept the notice", "model": "the AI model", "resume": "your resume"} %}
-<p class="flash warn">Finish setup first: {% for m in missing %}{{ names[m] }}{% if not loop.last %}, {% endif %}{% endfor %}. <a href="/settings">Open Settings</a>.</p>
+<p class="flash warn"><svg class="ico"><use href="#i-alert"/></svg><span>Finish setup first: {% for m in missing %}{{ names[m] }}{% if not loop.last %}, {% endif %}{% endfor %}. <a href="/settings">Open Settings</a>.</span></p>
 {% endif %}
-<form method="post" action="/new" enctype="multipart/form-data" class="card" data-busy="Reading and scoring the job…">
+<form method="post" action="/new" enctype="multipart/form-data" class="card compose" data-busy="Reading and scoring the job…">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Job description
-    <textarea name="text" rows="14" placeholder="Paste one job description here">{{ text }}</textarea>
+  <label for="text">Job post
+    <textarea id="text" name="text" rows="10" placeholder="Paste the job post here: text from WhatsApp, LinkedIn, an email…">{{ text }}</textarea>
   </label>
-  <label>…or a screenshot (PNG, JPEG or WebP; you can also press Ctrl+V)
-    <input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp">
+  <div class="or">or</div>
+  <label class="drop" for="screenshot">
+    <svg class="ico"><use href="#i-image"/></svg>
+    <span><strong>Add a screenshot</strong><small>Click to choose, drop it here, or press Ctrl+V. PNG, JPEG or WebP.</small><span class="drop-file" id="drop-file"></span></span>
   </label>
-  <label>Where did you see it? (optional)
-    <input name="seen_on" value="{{ seen_on }}" maxlength="60" placeholder="e.g. LinkedIn">
+  <input class="visually-hidden" type="file" id="screenshot" name="screenshot" accept="image/png,image/jpeg,image/webp">
+  <label for="seen_on">Where did you see it? <small>Optional. It goes into the first line of the letter.</small>
+    <input id="seen_on" name="seen_on" value="{{ seen_on }}" maxlength="60" placeholder="e.g. a WhatsApp group, LinkedIn">
   </label>
   <button {% if missing %}disabled{% endif %}>Score this job</button>
 </form>
+<ol class="how">
+  <li><b>Paste it</b>Text or a screenshot of the job post.</li>
+  <li><b>See the fit</b>A score with the reasons behind it.</li>
+  <li><b>Get the draft</b>A short letter from your facts, ready for Gmail.</li>
+</ol>
 {% endblock %}

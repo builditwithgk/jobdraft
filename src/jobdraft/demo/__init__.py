@@ -13,6 +13,7 @@ from ..constants import NOTICE_VERSION
 from ..flow import App
 from ..llm.client import LLMError, LLMResult
 from ..settings import Home, Settings
+from ..util import utcnow_iso
 from . import samples
 
 NOT_A_SAMPLE = (
@@ -59,6 +60,7 @@ def seed(home: Home) -> App:
     """Fill an empty data folder with the sample person and jobs."""
     settings = Settings()
     settings.accepted_notice = NOTICE_VERSION  # nothing leaves this machine in the demo
+    settings.accepted_at = utcnow_iso()
     settings.model.preset = "ollama"
     settings.model.model = "sample-data"
     settings.resume_file = "resume.txt"

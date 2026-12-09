@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Settings · jobdraft{% endblock %}
 {% block content %}
-<h1>Settings</h1>
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="lede">Set jobdraft up once: the AI model, your resume, your facts and, if you like, Gmail.</p>
+  </div>
+</div>
 
 {% if not accepted %}
 <section class="card notice" id="notice">
-  <h2>Before you start</h2>
+  <h2><svg class="ico"><use href="#i-shield"/></svg>Before you start</h2>
   <ul>{% for point in notice_points %}<li>{{ point }}</li>{% endfor %}</ul>
   <p>Step-by-step help for keys and passwords: <a href="{{ guide_url }}" target="_blank" rel="noopener noreferrer">setup guide</a>.</p>
   <form method="post" action="/settings/accept">
@@ -16,21 +21,24 @@
 </section>
 {% else %}
 <details class="card notice" id="notice">
-  <summary>The notice you accepted ({{ s.accepted_at[:10] }}) &middot; read it again</summary>
+  <summary>The notice you accepted{% if s.accepted_at %} ({{ s.accepted_at[:10] }}){% endif %} &middot; read it again</summary>
   <ul>{% for point in notice_points %}<li>{{ point }}</li>{% endfor %}</ul>
 </details>
 {% endif %}
 
-<fieldset class="gate" {% if not accepted %}disabled{% endif %}>
+<div class="settings-layout">
+<nav class="stepper" aria-label="Settings sections">
 <ol class="steps">
-  <li class="{{ 'done' if 'model' not in missing }}"><a href="#model">AI model</a></li>
-  <li class="{{ 'done' if 'resume' not in missing }}"><a href="#resume">Resume</a></li>
-  <li class="{{ 'done' if facts_ready }}"><a href="#facts">Letter</a></li>
-  <li class="{{ 'done' if s.preferences.preferred }}"><a href="#preferences">Preferences</a></li>
-  <li class="{{ 'done' if s.gmail.address and has_gmail_password }}"><a href="#gmail">Gmail (optional)</a></li>
+  {% set done_map = {"model": "model" not in missing, "resume": "resume" not in missing, "facts": facts_ready, "preferences": s.preferences.preferred|length > 0, "gmail": s.gmail.address and has_gmail_password, "data": false} %}
+  {% for key, label in tabs.items() %}
+  <li class="{{ 'done' if done_map[key] }}"><a href="/settings?tab={{ key }}" data-tab="{{ key }}" {% if active == key %}aria-current="page"{% endif %}>{{ label }}{% if key == "gmail" %} <small>optional</small>{% endif %}</a></li>
+  {% endfor %}
 </ol>
+</nav>
+<div class="settings-body">
+<fieldset class="gate" {% if not accepted %}disabled{% endif %}>
 
-<section class="card" id="model">
+<section class="card pane{% if active == "model" %} active{% endif %}" id="model">
   <h2>1. AI model</h2>
   <form method="post" action="/settings/model" data-busy="Contacting the model…">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -58,9 +66,10 @@
     <div class="actions"><button name="action" value="save">Save</button><button name="action" value="test" class="second">Save and test</button></div>
     <p class="hint">Your resume and the job text are sent to this provider. Check its data policy.</p>
   </form>
+  <div class="pane-nav"><span></span><a class="next" href="/settings?tab=resume" data-tab="resume">Resume &rarr;</a></div>
 </section>
 
-<section class="card" id="resume">
+<section class="card pane{% if active == "resume" %} active{% endif %}" id="resume">
   <h2>2. Resume</h2>
   {% if has_resume %}<p>Saved: <strong>{{ s.resume_name }}</strong>. It is attached to your drafts.</p>{% endif %}
   <form method="post" action="/settings/resume" enctype="multipart/form-data" data-busy="Reading your resume…">
@@ -68,9 +77,10 @@
     <label>PDF, Word (.docx) or text file <input type="file" name="resume" accept=".pdf,.docx,.txt,.md" required></label>
     <button {% if 'model' in missing %}disabled title="Set up the model first"{% endif %}>{% if has_resume %}Replace resume{% else %}Upload resume{% endif %}</button>
   </form>
+  <div class="pane-nav"><a class="back" href="/settings?tab=model" data-tab="model">&larr; AI model</a><a class="next" href="/settings?tab=facts" data-tab="facts">Letter &rarr;</a></div>
 </section>
 
-<section class="card" id="facts">
+<section class="card pane{% if active == "facts" %} active{% endif %}" id="facts">
   <h2>3. Letter</h2>
   <p class="hint">A letter is: greeting, a first line, what the job asks for, one or two of your facts copied word for word, your note, your closing and signature. Approve at least {{ min_facts }} facts.</p>
   <form method="post" action="/settings/facts/suggest" data-busy="Reading your resume for facts…">
@@ -114,26 +124,58 @@
     </details>
     <button>Save letter settings</button>
   </form>
+  <div class="pane-nav"><a class="back" href="/settings?tab=resume" data-tab="resume">&larr; Resume</a><a class="next" href="/settings?tab=preferences" data-tab="preferences">Preferences &rarr;</a></div>
 </section>
 
-<section class="card" id="preferences">
-  <h2>4. Preferences</h2>
+<section class="card pane{% if active == "preferences" %} active{% endif %}" id="preferences">
+  <h2>4. What you are looking for</h2>
+  <p class="hint">These help jobdraft judge each job <b>for you</b>. Everything here is optional, but the score is more useful when you fill it in. They change three parts of the score: how close the job is to your target role, your years of experience against what the post asks for, and the location.</p>
   <form method="post" action="/settings/preferences">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Target role <input name="target_role" value="{{ s.preferences.target_role }}" placeholder="e.g. Senior Data Engineer"></label>
-    <label>Years of experience <input type="number" step="0.5" min="0" max="60" name="years_experience" value="{{ s.preferences.years_experience if s.preferences.years_experience is not none }}"></label>
-    <label>Preferred locations (comma separated) <input name="preferred" value="{{ s.preferences.preferred|join(", ") }}" placeholder="Remote, Berlin"></label>
-    <label>Acceptable locations <input name="acceptable" value="{{ s.preferences.acceptable|join(", ") }}"></label>
-    <label>Excluded locations <input name="excluded" value="{{ s.preferences.excluded|join(", ") }}"></label>
-    <label>Other spellings, one per line as <code>spelling = place</code>
-      <textarea name="aliases" rows="2">{% for a, b in s.preferences.aliases.items() %}{{ a }} = {{ b }}
+
+    <div class="group">
+      <h3>The job</h3>
+      <label>Target role
+        <input name="target_role" value="{{ s.preferences.target_role }}" placeholder="e.g. Senior Data Engineer">
+        <small>The kind of job you want, in a few words. Every post is compared with it: a post for a different kind of job scores low on "Same kind of role". It is filled in from your resume's current title, so change it if you are aiming at something else.</small>
+      </label>
+      <label>Years of experience
+        <input type="number" step="0.5" min="0" max="60" name="years_experience" value="{{ "%g"|format(s.preferences.years_experience) if s.preferences.years_experience is not none }}" placeholder="e.g. 8">
+        <small>Your total years of work. They are compared with the experience a post asks for. Filled in from your resume; correct it if it is wrong.</small>
+      </label>
+    </div>
+
+    <div class="group">
+      <h3>Where you would work</h3>
+      <p class="hint">Write cities, countries or <b>Remote</b>, separated by commas. The Location score comes from these three lists, not from the AI's guess. If you leave all three empty, the AI judges the location itself.</p>
+      <label>Preferred <span class="badge ok">scores 100</span>
+        <input name="preferred" value="{{ s.preferences.preferred|join(", ") }}" placeholder="e.g. Remote, Berlin">
+        <small>Places you want.</small>
+      </label>
+      <label>Acceptable <span class="badge warn">scores 55</span>
+        <input name="acceptable" value="{{ s.preferences.acceptable|join(", ") }}" placeholder="e.g. Amsterdam, London">
+        <small>Places you would consider.</small>
+      </label>
+      <label>Excluded <span class="badge bad">scores 0</span>
+        <input name="excluded" value="{{ s.preferences.excluded|join(", ") }}" placeholder="e.g. Europe">
+        <small>Places you will not go. A place in none of the lists scores 25. If a post names a preferred and an excluded place (for example "Remote, Europe"), the preferred one wins.</small>
+      </label>
+    </div>
+
+    <details>
+      <summary>Other names for a place (optional)</summary>
+      <label>One per line, as <code>name = place</code>
+        <textarea name="aliases" rows="3" placeholder="blr = bangalore">{% for a, b in s.preferences.aliases.items() %}{{ a }} = {{ b }}
 {% endfor %}</textarea>
-    </label>
+        <small>For when a post spells a place differently from your lists. Common ones are already known, such as Bengaluru and Bangalore, or UK and United Kingdom.</small>
+      </label>
+    </details>
     <button>Save preferences</button>
   </form>
+  <div class="pane-nav"><a class="back" href="/settings?tab=facts" data-tab="facts">&larr; Letter</a><a class="next" href="/settings?tab=gmail" data-tab="gmail">Gmail &rarr;</a></div>
 </section>
 
-<section class="card" id="gmail">
+<section class="card pane{% if active == "gmail" %} active{% endif %}" id="gmail">
   <h2>5. Gmail drafts (optional)</h2>
   <p class="hint">Create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">app password</a> (needs 2-Step Verification; <a href="{{ guide_url }}#gmail-app-password" target="_blank" rel="noopener noreferrer">step-by-step guide</a>). An app password gives full access to your mailbox; jobdraft only adds drafts, never reads or sends, and you can revoke the password at any time. Company Workspace accounts usually cannot use one: use the email file or copy instead.</p>
   <form method="post" action="/settings/gmail" data-busy="Signing in…">
@@ -148,9 +190,10 @@
     </details>
     <div class="actions"><button name="action" value="save">Save</button><button name="action" value="test" class="second">Save and test</button></div>
   </form>
+  <div class="pane-nav"><a class="back" href="/settings?tab=preferences" data-tab="preferences">&larr; Preferences</a><a class="next" href="/settings?tab=data" data-tab="data">Your data &rarr;</a></div>
 </section>
 
-<section class="card" id="data">
+<section class="card pane{% if active == "data" %} active{% endif %}" id="data">
   <h2>Your data</h2>
   <p>Everything is in <code>{{ data_folder }}</code> on the machine running jobdraft.</p>
   <form method="post" action="/data/export">
@@ -164,6 +207,9 @@
     <button class="danger">Delete all data</button>
     <small>Drafts already in Gmail stay there.{% if server_mode %} Your sign-in password is kept.{% endif %}</small>
   </form>
+  <div class="pane-nav"><a class="back" href="/settings?tab=gmail" data-tab="gmail">&larr; Gmail</a><span></span></div>
 </section>
 </fieldset>
+</div>
+</div>
 {% endblock %}

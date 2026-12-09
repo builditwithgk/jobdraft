@@ -35,6 +35,11 @@ from ..settings import SettingsError
 log = logging.getLogger(__name__)
 
 HERE = Path(__file__).parent
+#: The Settings sections, in the order they are done: key and label.
+SETTINGS_TABS = {
+    "model": "AI model", "resume": "Resume", "facts": "Letter",
+    "preferences": "Preferences", "gmail": "Gmail", "data": "Your data",
+}
 #: The largest request accepted: a screenshot or resume plus the form around it.
 MAX_BODY_BYTES = max(MAX_IMAGE_BYTES, MAX_RESUME_BYTES) + 1024 * 1024
 COOKIE = "jobdraft_session"
@@ -79,14 +84,19 @@ def create_app(
     def render(request: Request, name: str, code: int = 200, /, **context: Any) -> HTMLResponse:
         context.setdefault("notice", NOTICES.get(request.query_params.get("done", "")))
         context.setdefault("error", None)
+        try:
+            context.setdefault("setup_missing", app_core.missing_setup())
+        except SettingsError:
+            context.setdefault("setup_missing", [])
         context.update(
             csrf=guard.csrf_token(session_of(request)), server_mode=server_mode, demo=demo,
             version=__version__,
         )
         return templates.TemplateResponse(request, name, context, status_code=code)
 
-    def go(path: str, done: str = "") -> RedirectResponse:
-        return RedirectResponse(f"{path}?done={quote(done)}" if done else path, status_code=303)
+    def go(path: str, done: str = "", tab: str = "") -> RedirectResponse:
+        query = "&".join(f"{k}={quote(v)}" for k, v in (("done", done), ("tab", tab)) if v)
+        return RedirectResponse(f"{path}?{query}" if query else path, status_code=303)
 
     # -- protection -----------------------------------------------------------
 
@@ -114,8 +124,9 @@ def create_app(
         response.headers["Content-Security-Policy"] = security.CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
-        if not path.startswith("/static/"):
-            response.headers["Cache-Control"] = "no-store"
+        # Pages hold private data and are never stored. Styles and scripts may be kept but must be
+        # checked each time, so an upgrade never leaves a browser with old files beside new pages.
+        response.headers["Cache-Control"] = "no-cache" if path.startswith("/static/") else "no-store"
         return response
 
     def csrf(request: Request, csrf: str = Form("")) -> None:
@@ -180,9 +191,19 @@ def create_app(
 
     # -- settings -------------------------------------------------------------
 
-    def settings_page(request: Request, status: int = 200, **extra: Any) -> HTMLResponse:
+    def settings_page(request: Request, status: int = 200, tab: str = "", **extra: Any) -> HTMLResponse:
         settings = app_core.settings()
         missing = app_core.missing_setup()
+        # The section shown: the one asked for, else the first step still to do.
+        wanted = tab or request.query_params.get("tab", "")
+        todo = [
+            name for name, done in (
+                ("model", "model" not in missing), ("resume", "resume" not in missing),
+                ("facts", len(settings.letter.facts) >= MIN_FACTS),
+                ("preferences", bool(settings.preferences.preferred)),
+            ) if not done
+        ]
+        active = wanted if wanted in SETTINGS_TABS else (todo[0] if todo else "model")
         return render(
             request, "settings.html", status,
             s=settings, presets=presets.PRESETS, missing=missing,
@@ -191,7 +212,8 @@ def create_app(
             has_resume=app_core.home.resume_path(settings) is not None,
             facts_ready=len(settings.letter.facts) >= MIN_FACTS, min_facts=MIN_FACTS,
             data_folder=str(app_core.home.root), accepted=app_core.accepted(settings),
-            notice_points=NOTICE_POINTS, guide_url=GUIDE_URL, **extra,
+            notice_points=NOTICE_POINTS, guide_url=GUIDE_URL, active=active,
+            tabs=SETTINGS_TABS, **extra,
         )
 
     def save_section(name: str, values: dict[str, Any]) -> None:
@@ -214,7 +236,7 @@ def create_app(
         if agree != "yes":
             raise FlowError("Tick the box to accept the notice.")
         app_core.accept_notice()
-        return go("/settings", "accepted")
+        return go("/settings", "accepted", "model")
 
     @web.post("/settings/model", dependencies=protected)
     def save_model(
@@ -244,18 +266,18 @@ def create_app(
             app_core.home.set_bound_secret(secret, "", address)
             cleared = True
         if action == "test":
-            return settings_page(request, notice=app_core.test_model())
-        return go("/settings", "key-cleared" if cleared else "saved")
+            return settings_page(request, tab="model", notice=app_core.test_model())
+        return go("/settings", "key-cleared" if cleared else "saved", "model")
 
     @web.post("/settings/resume", dependencies=protected)
     def save_resume(request: Request, resume: UploadFile = File(...)):
         data = resume.file.read(MAX_RESUME_BYTES + 1)
         app_core.save_resume(resume.filename or "resume", data)
-        return go("/settings", "resume")
+        return go("/settings", "resume", "resume")
 
     @web.post("/settings/facts/suggest", dependencies=protected)
     def suggest_facts(request: Request):
-        return settings_page(request, suggestions=app_core.suggest_facts())
+        return settings_page(request, tab="facts", suggestions=app_core.suggest_facts())
 
     @web.post("/settings/facts/add", dependencies=protected)
     def add_facts(request: Request, use: list[int] = Form([]), fact: list[str] = Form([])):
@@ -263,7 +285,7 @@ def create_app(
         chosen = [fact[i] for i in use if 0 <= i < len(fact)]
         merged = list(dict.fromkeys([*settings.letter.facts, *(" ".join(f.split()) for f in chosen)]))
         save_section("letter", {"facts": merged})
-        return go("/settings", "facts")
+        return go("/settings", "facts", "facts")
 
     @web.post("/settings/letter", dependencies=protected)
     def save_letter(
@@ -285,7 +307,7 @@ def create_app(
             "your_name": your_name, "max_words": max_words, "tone": tone,
             "asks_sentences": asks_sentences, "reply_to": reply_to, "postscript": text(postscript),
         })
-        return go("/settings", "saved")
+        return go("/settings", "saved", "facts")
 
     @web.post("/settings/preferences", dependencies=protected)
     def save_preferences(
@@ -304,7 +326,7 @@ def create_app(
             "excluded": places(excluded),
             "aliases": {a.strip(): b.strip() for a, b in pairs if a.strip() and b.strip()},
         })
-        return go("/settings", "saved")
+        return go("/settings", "saved", "preferences")
 
     def gmail_client() -> mail.GmailDrafts:
         settings = app_core.settings()
@@ -339,8 +361,10 @@ def create_app(
             cleared = True
         if action == "test":
             folder = gmail_client().check()
-            return settings_page(request, notice=f"Signed in. Drafts will go to “{folder}”. Nothing was written.")
-        return go("/settings", "key-cleared" if cleared else "saved")
+            return settings_page(
+                request, tab="gmail", notice=f"Signed in. Drafts will go to “{folder}”. Nothing was written."
+            )
+        return go("/settings", "key-cleared" if cleared else "saved", "gmail")
 
     @web.post("/data/export", dependencies=protected)
     def export_data(request: Request):
@@ -355,7 +379,7 @@ def create_app(
             raise FlowError("Type DELETE in capitals to confirm.")
         export.delete_all(app_core.home, keep_password=server_mode)
         db.init(app_core.home.db_path)
-        return go("/settings", "wiped")
+        return go("/settings", "wiped", "data")
 
     # -- jobs -----------------------------------------------------------------
 

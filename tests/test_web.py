@@ -87,6 +87,13 @@ def test_pasted_markup_is_shown_as_text(client, model):
     assert "<script>alert" not in page and "<img src=x" not in page
 
 
+def test_pages_are_never_stored_and_static_files_are_always_rechecked(client):
+    assert client.get("/settings").headers["cache-control"] == "no-store"
+    css = client.get("/static/app.css")
+    assert css.headers["cache-control"] == "no-cache" and css.headers.get("etag")
+    assert client.get("/static/app.css", headers={"if-none-match": css.headers["etag"]}).status_code == 304
+
+
 def test_no_inline_script_and_a_strict_policy(client):
     response = client.get("/settings")
     assert response.headers["content-security-policy"] == security.CSP
@@ -178,6 +185,40 @@ def test_preferences(client, app):
     post(client, "/settings/preferences", form)
     prefs = app.settings().preferences
     assert prefs.preferred == ["Remote", "Berlin"] and prefs.aliases == {"blr": "bangalore"}
+
+
+def _active(page):
+    import re
+
+    return re.findall(r'class="card pane active" id="(\w+)"', page)
+
+
+def test_settings_show_one_section_at_a_time(client):
+    assert _active(client.get("/settings?tab=gmail").text) == ["gmail"]
+    assert _active(client.get("/settings?tab=model").text) == ["model"]
+
+
+def test_settings_open_on_the_first_step_still_to_do(client):
+    # the test setup has a model, a resume and facts, but no preferred places yet
+    assert _active(client.get("/settings").text) == ["preferences"]
+    assert _active(client.get("/settings?tab=nonsense").text) == ["preferences"]
+
+
+def test_saving_a_section_brings_you_back_to_it(client):
+    for path, data, tab in (
+        ("/settings/letter", {"facts": "One.\nTwo.\nThree."}, "facts"),
+        ("/settings/preferences", {"preferred": "Remote"}, "preferences"),
+        ("/settings/gmail", {"address": "sam@mail.example"}, "gmail"),
+    ):
+        location = post(client, path, data, follow_redirects=False).headers["location"]
+        assert f"tab={tab}" in location
+
+
+def test_every_section_has_a_tab_and_back_next_links(client):
+    page = client.get("/settings").text
+    for key in ("model", "resume", "facts", "preferences", "gmail", "data"):
+        assert f'data-tab="{key}"' in page and f'id="{key}"' in page
+    assert page.count('class="pane-nav"') == 6
 
 
 def test_delete_all_removes_the_folder_when_it_is_empty_and_the_app_keeps_working(client, app):
