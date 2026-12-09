@@ -24,6 +24,8 @@ jobs:
       - run: pip install -e ".[dev]" build twine
       - name: The tag must match the package version
         run: test "v$(python -c 'import jobdraft; print(jobdraft.__version__)')" = "$GITHUB_REF_NAME"
+      - name: The changelog must have notes for this version
+        run: python scripts/release_notes.py "$GITHUB_REF_NAME" > /dev/null
       - run: pytest -q
       - run: python -m build
       - run: twine check dist/*
@@ -58,7 +60,9 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: gh release create "$GITHUB_REF_NAME" install.sh install.ps1 dist/* --generate-notes
+      - name: Release notes from the changelog
+        run: python scripts/release_notes.py "$GITHUB_REF_NAME" > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" install.sh install.ps1 dist/* --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
 
